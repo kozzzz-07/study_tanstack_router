@@ -17,9 +17,16 @@ await connectDB();
 // @route         GET
 // @description   GET all ideas
 // @access        Public
+// @query
 app.get("/api/ideas", async (c) => {
   try {
-    const ideas = await Idea.find();
+    const limit = c.req.query("_limit");
+    const query = Idea.find().sort({ createdAt: -1 });
+
+    if (limit) {
+      query.limit(parseInt(limit));
+    }
+    const ideas = await query.exec();
     return c.json(ideas);
   } catch (e) {
     if (e instanceof Error) {
