@@ -1,15 +1,184 @@
-import { serve } from '@hono/node-server'
-import { Hono } from 'hono'
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import dotenv from "dotenv";
+import { connectDB } from "./db-client.js";
+import { Idea } from "./models/idea.js";
+import { HTTPException } from "hono/http-exception";
+import mongoose from "mongoose";
 
-const app = new Hono()
+dotenv.config();
 
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
-})
+const app = new Hono();
+app.use("*", cors());
 
-serve({
-  fetch: app.fetch,
-  port: 3000
-}, (info) => {
-  console.log(`Server is running on http://localhost:${info.port}`)
-})
+await connectDB();
+
+// @route         GET
+// @description   GET all ideas
+// @access        Public
+app.get("/api/ideas", async (c) => {
+  try {
+    const ideas = await Idea.find();
+    return c.json(ideas);
+  } catch (e) {
+    if (e instanceof Error) {
+      throw new Error(`Error: ${e?.message}`);
+    } else {
+      throw e;
+    }
+  }
+});
+
+// @route         GET
+// @description   GET single idea
+// @access        Public
+app.get("/api/ideas/:id", async (c) => {
+  const id = c.req.param("id");
+
+  // IDの形式が不正な場合 -> 404
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    console.log(`Invalid ID format: ${id}`);
+    throw new HTTPException(404, { message: "Not Found" });
+  }
+
+  const idea = await Idea.findById(id);
+
+  if (!idea) {
+    console.log(`Document not found with ID: ${id}`);
+    throw new HTTPException(404, { message: "Not Found" });
+  }
+
+  return c.json(idea);
+});
+
+// @route         POST
+// @description   Create new idea
+// @access        Public
+app.post("/api/ideas", async (c) => {
+  const { title, summary, description, tags } = await c.req.parseBody<{
+    title?: string;
+    summary?: string;
+    description?: string;
+    tags?: string;
+  }>();
+
+  //  簡易チェック
+  if (!title?.trim() || !summary?.trim() || !description?.trim()) {
+    throw new HTTPException(400, {
+      message: "Title, summary and description are required",
+    });
+  }
+
+  const newIdea = new Idea({
+    title,
+    summary,
+    description,
+    tags:
+      typeof tags === "string"
+        ? tags
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean)
+        : Array.isArray(tags)
+        ? tags
+        : [],
+  });
+
+  const savedIdea = await newIdea.save();
+  return c.json(savedIdea, 201);
+});
+
+// @route         Delete
+// @description   Delete idea
+// @access        Public
+app.delete("/api/ideas/:id", async (c) => {
+  const id = c.req.param("id");
+
+  // IDの形式が不正な場合 -> 404
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    console.log(`Invalid ID format: ${id}`);
+    throw new HTTPException(404, { message: "Not Found" });
+  }
+
+  const idea = await Idea.findByIdAndDelete(id);
+
+  if (!idea) {
+    throw new HTTPException(404, { message: "Not Found" });
+  }
+
+  // 成功した場合、ドキュメントを返す
+  return c.text("idea deleted successfully");
+});
+
+// @route         PUT
+// @description   Update idea
+// @access        Public
+app.put("/api/ideas/:id", async (c) => {
+  const id = c.req.param("id");
+
+  // IDの形式が不正な場合 -> 404
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    console.log(`Invalid ID format: ${id}`);
+    throw new HTTPException(404, { message: "Not Found" });
+  }
+
+  const { title, summary, description, tags } = await c.req.parseBody<{
+    title?: string;
+    summary?: string;
+    description?: string;
+    tags?: string;
+  }>();
+
+  //  簡易チェック
+  if (!title?.trim() || !summary?.trim() || !description?.trim()) {
+    throw new HTTPException(400, {
+      message: "Title, summary and description are required",
+    });
+  }
+
+  const updateIdea = await Idea.findByIdAndUpdate(
+    id,
+    {
+      title,
+      summary,
+      description,
+      tags:
+        typeof tags === "string"
+          ? tags
+              .split(",")
+              .map((tag) => tag.trim())
+              .filter(Boolean)
+          : Array.isArray(tags)
+          ? tags
+          : [],
+    },
+    { new: true, runValidators: true }
+  );
+
+  if (!updateIdea) {
+    throw new HTTPException(404, { message: "Not Found" });
+  }
+
+  return c.json(updateIdea);
+});
+
+app.onError((error, c) => {
+  if (error instanceof HTTPException) {
+    console.error(error.cause);
+    return error.getResponse();
+  }
+  // その他の予期せぬエラーは500エラーとして処理する
+  console.error("Unhandled Error:", error);
+  return c.json({ message: "Internal Server Error" }, 500);
+});
+
+serve(
+  {
+    fetch: app.fetch,
+    port: Number(process.env.PORT) || 8000,
+  },
+  (info) => {
+    console.log(`Server is running on http://localhost:${info.port}`);
+  }
+);
