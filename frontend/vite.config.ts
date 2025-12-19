@@ -27,7 +27,7 @@ export default defineConfig({
       "/api": {
         target: "http://localhost:8000",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ""), // /api/を使ってリクエストできるようにする
+        // rewrite: (path) => path.replace(/^\/api/, ""), // json-serverを利用する場合は有効化する。 /api/を使ってリクエストできるようにする
       },
     },
   },

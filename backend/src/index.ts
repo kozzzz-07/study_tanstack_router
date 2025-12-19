@@ -56,11 +56,11 @@ app.get("/api/ideas/:id", async (c) => {
 // @description   Create new idea
 // @access        Public
 app.post("/api/ideas", async (c) => {
-  const { title, summary, description, tags } = await c.req.parseBody<{
+  const { title, summary, description, tags } = await c.req.json<{
     title?: string;
     summary?: string;
     description?: string;
-    tags?: string;
+    tags?: string[] | string;
   }>();
 
   //  簡易チェック
@@ -123,11 +123,11 @@ app.put("/api/ideas/:id", async (c) => {
     throw new HTTPException(404, { message: "Not Found" });
   }
 
-  const { title, summary, description, tags } = await c.req.parseBody<{
+  const { title, summary, description, tags } = await c.req.json<{
     title?: string;
     summary?: string;
     description?: string;
-    tags?: string;
+    tags?: string[] | string;
   }>();
 
   //  簡易チェック

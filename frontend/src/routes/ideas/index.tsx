@@ -30,7 +30,7 @@ function RouteComponent() {
       <h1 className="text-2xl font-bold mb-4">Ideas</h1>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {ideas.map((idea) => (
-          <IdeaCard key={idea.id} idea={idea} />
+          <IdeaCard key={idea._id} idea={idea} />
         ))}
       </div>
     </div>
