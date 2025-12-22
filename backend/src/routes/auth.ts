@@ -1,9 +1,14 @@
 import { Hono } from "hono";
 import { User } from "../models/user.js";
 import { HTTPException } from "hono/http-exception";
+import { generateToken } from "../utils/generate-token.js";
+import { setCookie } from "hono/cookie";
 
 const app = new Hono();
 
+// @route         POST
+// @description   Register new user
+// @access        Public
 app.post("/register", async (c) => {
   const { name, email, password } = await c.req.parseBody<{
     name?: string;
@@ -27,8 +32,21 @@ app.post("/register", async (c) => {
 
   const user = await User.create({ name, email, password });
 
+  // Create tokens
+  const payload = { userId: user._id.toString() };
+  const accessToken = await generateToken(payload, "1m");
+  const refreshToken = await generateToken(payload, "30d");
+
+  setCookie(c, "refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "None", // クロスドメインでない場合は、Lax。CSRF対策が必要
+    maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
+  });
+
   return c.json(
     {
+      accessToken,
       user: {
         ...user,
         id: user._id,
