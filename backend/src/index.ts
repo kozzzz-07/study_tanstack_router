@@ -93,6 +93,7 @@ app.post("/api/ideas", protect, async (c) => {
         : Array.isArray(tags)
         ? tags
         : [],
+    user: c.req.user?._id,
   });
 
   const savedIdea = await newIdea.save();
@@ -111,11 +112,19 @@ app.delete("/api/ideas/:id", protect, async (c) => {
     throw new HTTPException(404, { message: "Not Found" });
   }
 
-  const idea = await Idea.findByIdAndDelete(id);
+  const idea = await Idea.findById(id);
 
   if (!idea) {
-    throw new HTTPException(404, { message: "Not Found" });
+    throw new HTTPException(404, { message: "Idea Not Found" });
   }
+
+  if (idea.user.toString() !== c.req.user?._id.toString()) {
+    throw new HTTPException(403, {
+      message: "Not authorized to delete this idea",
+    });
+  }
+
+  await idea.deleteOne();
 
   // 成功した場合、ドキュメントを返す
   return c.text("idea deleted successfully");
@@ -133,6 +142,18 @@ app.put("/api/ideas/:id", protect, async (c) => {
     throw new HTTPException(404, { message: "Not Found" });
   }
 
+  const idea = await Idea.findById(id);
+
+  if (!idea) {
+    throw new HTTPException(404, { message: "Idea Not Found" });
+  }
+
+  if (idea.user.toString() !== c.req.user?._id.toString()) {
+    throw new HTTPException(403, {
+      message: "Not authorized to update this idea",
+    });
+  }
+
   const { title, summary, description, tags } = await c.req.parseBody<{
     title?: string;
     summary?: string;
@@ -147,24 +168,20 @@ app.put("/api/ideas/:id", protect, async (c) => {
     });
   }
 
-  const updateIdea = await Idea.findByIdAndUpdate(
-    id,
-    {
-      title,
-      summary,
-      description,
-      tags:
-        typeof tags === "string"
-          ? tags
-              .split(",")
-              .map((tag) => tag.trim())
-              .filter(Boolean)
-          : Array.isArray(tags)
-          ? tags
-          : [],
-    },
-    { new: true, runValidators: true }
-  );
+  idea.title = title;
+  idea.summary = summary;
+  idea.description = description;
+  idea.tags =
+    typeof tags === "string"
+      ? tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      : Array.isArray(tags)
+      ? tags
+      : [];
+
+  const updateIdea = await idea.save();
 
   if (!updateIdea) {
     throw new HTTPException(404, { message: "Not Found" });
