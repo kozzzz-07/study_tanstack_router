@@ -6,11 +6,14 @@ import { connectDB } from "./db-client.js";
 import { Idea } from "./models/idea.js";
 import { HTTPException } from "hono/http-exception";
 import mongoose from "mongoose";
+import auth from "./routes/auth.js";
 
 dotenv.config();
 
 const app = new Hono();
 app.use("*", cors());
+
+app.route("/api/auth", auth);
 
 await connectDB();
 
