@@ -1,3 +1,5 @@
+// ここでは 'hono/jwt' は利用しない
+
 import { SignJWT, type JWTPayload } from "jose";
 import { JWT_SECRET } from "./get-jwt-secret.js";
 
