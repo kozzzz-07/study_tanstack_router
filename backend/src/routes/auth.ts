@@ -48,8 +48,65 @@ app.post("/register", async (c) => {
     {
       accessToken,
       user: {
-        ...user,
         id: user._id,
+        name: user.name,
+        email: user.email,
+      },
+    },
+    201
+  );
+});
+
+// @route         POST
+// @description   Logout user
+// @access        Public
+app.post("/login", async (c) => {
+  const { email, password } = await c.req.parseBody<{
+    email?: string;
+    password?: string;
+  }>();
+
+  if (!email || !password) {
+    throw new HTTPException(400, {
+      message: "Email and password are required",
+    });
+  }
+
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new HTTPException(401, {
+      message: "Invalid Credentials",
+    });
+  }
+
+  const isMatch = await user.matchPassword(password);
+
+  if (!isMatch) {
+    throw new HTTPException(401, {
+      message: "Invalid Credentials",
+    });
+  }
+
+  // Create tokens
+  const payload = { userId: user._id.toString() };
+  const accessToken = await generateToken(payload, "1m");
+  const refreshToken = await generateToken(payload, "30d");
+
+  setCookie(c, "refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "None", // クロスドメインでない場合は、Lax。CSRF対策が必要
+    maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
+  });
+
+  return c.json(
+    {
+      accessToken,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
       },
     },
     201
