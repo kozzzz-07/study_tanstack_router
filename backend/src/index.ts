@@ -7,12 +7,12 @@ import { Idea } from "./models/idea.js";
 import { HTTPException } from "hono/http-exception";
 import mongoose from "mongoose";
 import auth from "./routes/auth.js";
+import { protect } from "./middleware/beare-auth.js";
 
 dotenv.config();
 
 const app = new Hono();
 app.use("*", cors());
-
 app.route("/api/auth", auth);
 
 await connectDB();
@@ -65,12 +65,12 @@ app.get("/api/ideas/:id", async (c) => {
 // @route         POST
 // @description   Create new idea
 // @access        Public
-app.post("/api/ideas", async (c) => {
-  const { title, summary, description, tags } = await c.req.json<{
+app.post("/api/ideas", protect, async (c) => {
+  const { title, summary, description, tags } = await c.req.parseBody<{
     title?: string;
     summary?: string;
     description?: string;
-    tags?: string[] | string;
+    tags?: string;
   }>();
 
   //  簡易チェック
@@ -102,7 +102,7 @@ app.post("/api/ideas", async (c) => {
 // @route         Delete
 // @description   Delete idea
 // @access        Public
-app.delete("/api/ideas/:id", async (c) => {
+app.delete("/api/ideas/:id", protect, async (c) => {
   const id = c.req.param("id");
 
   // IDの形式が不正な場合 -> 404
@@ -124,7 +124,7 @@ app.delete("/api/ideas/:id", async (c) => {
 // @route         PUT
 // @description   Update idea
 // @access        Public
-app.put("/api/ideas/:id", async (c) => {
+app.put("/api/ideas/:id", protect, async (c) => {
   const id = c.req.param("id");
 
   // IDの形式が不正な場合 -> 404
@@ -133,11 +133,11 @@ app.put("/api/ideas/:id", async (c) => {
     throw new HTTPException(404, { message: "Not Found" });
   }
 
-  const { title, summary, description, tags } = await c.req.json<{
+  const { title, summary, description, tags } = await c.req.parseBody<{
     title?: string;
     summary?: string;
     description?: string;
-    tags?: string[] | string;
+    tags?: string;
   }>();
 
   //  簡易チェック
