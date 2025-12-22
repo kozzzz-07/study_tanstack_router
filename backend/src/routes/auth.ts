@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { User } from "../models/user.js";
 import { HTTPException } from "hono/http-exception";
 import { generateToken } from "../utils/generate-token.js";
-import { setCookie } from "hono/cookie";
+import { deleteCookie, setCookie } from "hono/cookie";
 
 const app = new Hono();
 
@@ -54,6 +54,19 @@ app.post("/register", async (c) => {
     },
     201
   );
+});
+
+// @route         POST
+// @description   Logout user
+// @access        Public
+app.post("/logout", async (c) => {
+  deleteCookie(c, "refreshToken", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "None", // クロスドメインでない場合は、Lax。CSRF対策が必要
+  });
+
+  return c.text("Logged out successfully");
 });
 
 export default app;
