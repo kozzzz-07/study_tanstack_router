@@ -26,3 +26,19 @@ export const registerUser = async ({
     throw err;
   }
 };
+
+export const loginUser = async (credentials: {
+  email: string;
+  password: string;
+}) => {
+  try {
+    const res = await api.post("/auth/login", credentials);
+    return res.data;
+  } catch (err) {
+    if (err instanceof AxiosError) {
+      const message = err.response?.data.message || "Failed to register";
+      throw new Error(message);
+    }
+    throw err;
+  }
+};
