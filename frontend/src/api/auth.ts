@@ -42,3 +42,15 @@ export const loginUser = async (credentials: {
     throw err;
   }
 };
+
+export const logoutUser = async () => {
+  try {
+    await api.post("/auth/logout");
+  } catch (err) {
+    if (err instanceof AxiosError) {
+      const message = err.response?.data.message || "Failed to logout";
+      throw new Error(message);
+    }
+    throw err;
+  }
+};
