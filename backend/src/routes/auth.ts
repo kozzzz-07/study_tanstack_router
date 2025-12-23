@@ -12,7 +12,7 @@ const app = new Hono();
 // @description   Register new user
 // @access        Public
 app.post("/register", async (c) => {
-  const { name, email, password } = await c.req.parseBody<{
+  const { name, email, password } = await c.req.json<{
     name?: string;
     email?: string;
     password?: string;
@@ -42,7 +42,7 @@ app.post("/register", async (c) => {
   setCookie(c, "refreshToken", refreshToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "None", // クロスドメインでない場合は、Lax。CSRF対策が必要
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax", // クロスドメインでない場合は、Lax。CSRF対策が必要
     maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
   });
 
@@ -63,7 +63,7 @@ app.post("/register", async (c) => {
 // @description   Logout user
 // @access        Public
 app.post("/login", async (c) => {
-  const { email, password } = await c.req.parseBody<{
+  const { email, password } = await c.req.json<{
     email?: string;
     password?: string;
   }>();
@@ -98,7 +98,7 @@ app.post("/login", async (c) => {
   setCookie(c, "refreshToken", refreshToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "None", // クロスドメインでない場合は、Lax。CSRF対策が必要
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax", // クロスドメインでない場合は、Lax。CSRF対策が必要
     maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
   });
 
@@ -122,7 +122,7 @@ app.post("/logout", async (c) => {
   deleteCookie(c, "refreshToken", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "None", // クロスドメインでない場合は、Lax。CSRF対策が必要
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax", // クロスドメインでない場合は、Lax。CSRF対策が必要
   });
 
   return c.text("Logged out successfully");

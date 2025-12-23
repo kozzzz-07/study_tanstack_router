@@ -66,7 +66,7 @@ app.get("/api/ideas/:id", async (c) => {
 // @description   Create new idea
 // @access        Public
 app.post("/api/ideas", protect, async (c) => {
-  const { title, summary, description, tags } = await c.req.parseBody<{
+  const { title, summary, description, tags } = await c.req.json<{
     title?: string;
     summary?: string;
     description?: string;
@@ -154,7 +154,7 @@ app.put("/api/ideas/:id", protect, async (c) => {
     });
   }
 
-  const { title, summary, description, tags } = await c.req.parseBody<{
+  const { title, summary, description, tags } = await c.req.json<{
     title?: string;
     summary?: string;
     description?: string;

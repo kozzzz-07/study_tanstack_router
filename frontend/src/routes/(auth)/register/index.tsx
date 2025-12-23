@@ -1,19 +1,54 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { registerUser } from "@/api/auth";
+import { useAuth } from "@/context/AuthContext";
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
 
 export const Route = createFileRoute("/(auth)/register/")({
   component: RegisterPge,
 });
 
 function RegisterPge() {
+  const navigate = useNavigate();
+  const { setAccessToken, setUser } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: registerUser,
+    onSuccess: (data) => {
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      navigate({ to: "/ideas" });
+    },
+    onError: (err) => {
+      setError(err.message);
+    },
+  });
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await mutateAsync({ name, email, password });
+    } catch (err) {
+      if (err instanceof Error) {
+        console.log(err.message);
+      }
+      console.log(err);
+    }
+  };
 
   return (
     <div className="max-w-md mx-auto">
       <h1 className="text-3xl font-bold mb-6">Register</h1>
-      <form className="space-y-4">
+      {error && (
+        <div className="bg-red-100 text-red-700 px-4 py-2 rounded mb-4">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-4">
         <input
           type="text"
           className="w-full border border-gray rounded-md p-2"
@@ -38,8 +73,11 @@ function RegisterPge() {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="off"
         />
-        <button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md w-full disabled:opacity-50">
-          Register
+        <button
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md w-full disabled:opacity-50"
+          disabled={isPending}
+        >
+          {isPending ? "Registering..." : "Register"}
         </button>
       </form>
       <p className="text-sm text-center mt-4">
