@@ -12,7 +12,13 @@ import { protect } from "./middleware/beare-auth.js";
 dotenv.config();
 
 const app = new Hono();
-app.use("*", cors());
+app.use(
+  "*",
+  cors({
+    origin: ["http://localhost:3000"],
+    credentials: true,
+  })
+);
 app.route("/api/auth", auth);
 
 await connectDB();

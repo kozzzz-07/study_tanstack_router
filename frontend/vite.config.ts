@@ -23,12 +23,12 @@ export default defineConfig({
     },
   },
   server: {
-    proxy: {
-      "/api": {
-        target: "http://localhost:8000",
-        changeOrigin: true,
-        // rewrite: (path) => path.replace(/^\/api/, ""), // json-serverを利用する場合は有効化する。 /api/を使ってリクエストできるようにする
-      },
-    },
+    // proxy: {
+    //   "/api": {
+    //     target: "http://localhost:8000",
+    //     changeOrigin: true,
+    //      rewrite: (path) => path.replace(/^\/api/, ""), // json-serverを利用する場合は有効化する。 /api/を使ってリクエストできるようにする
+    //   },
+    // },
   },
 });
