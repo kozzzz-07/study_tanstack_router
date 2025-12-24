@@ -168,4 +168,43 @@ app.post("/refresh", async (c) => {
   );
 });
 
+// @route         POST
+// @description   Generate new access token from refresh token
+// @access        Public (Need valid refresh in cookie)
+app.post("/refresh", async (c) => {
+  const token = getCookie(c, "refreshToken");
+
+  if (!token) {
+    throw new HTTPException(401, {
+      message: "No refresh token",
+    });
+  }
+
+  const { payload } = await jwtVerify(token, JWT_SECRET);
+  const user = await User.findById(payload.userId);
+
+  if (!user) {
+    throw new HTTPException(401, {
+      message: "No user",
+    });
+  }
+
+  const newAccessToken = await generateToken(
+    { userId: user._id.toString() },
+    "1m"
+  );
+
+  return c.json(
+    {
+      accessToken: newAccessToken,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+      },
+    },
+    201
+  );
+});
+
 export default app;
